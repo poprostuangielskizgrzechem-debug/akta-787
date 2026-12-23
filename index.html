@@ -80,6 +80,7 @@ html,body{overflow-x:hidden}
  <div class="whisper">ONA WIE, ŻE TU JESTEŚ</div>
 </div>
 <script>
+if("scrollRestoration" in history)history.scrollRestoration="manual";
 // --- SHA-256 (pure JS, działa też z pliku offline) ---
 function sha256(bytes){const k=[1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298];
 let h=[1779033703,3144134277,1013904242,2773480762,1359893119,2600822924,528734635,1541459225];
@@ -124,12 +125,14 @@ function render(scrollTo){const box=document.getElementById("stages");box.innerH
  else if(st.solved[last]&&!opened[last].final){sb.classList.remove("hidden");document.getElementById("sealTitle").textContent="KOPERTA NR "+last;document.getElementById("sealMsg").textContent="Znajdź kopertę i zeskanuj kartę ze środka. Albo przepisz pieczęć."}
  else sb.classList.add("hidden");
  if(ns.length&&opened[last].final&&st.solved[last]&&!window.noAutoEnd)showEnd(false);
- if(scrollTo===1){setTimeout(()=>window.scrollTo({top:0,behavior:"smooth"}),200);if(!st.solved[1]&&!st.called)startRing()}
- else if(scrollTo){setTimeout(()=>document.getElementById("s"+scrollTo).scrollIntoView({behavior:"smooth"}),100)}}
+ if(scrollTo===1){goTo(0);if(!st.solved[1]&&!st.called)startRing()}
+ else if(scrollTo){goTo(scrollTo)}}
+let userMoved=false;["touchstart","wheel"].forEach(x=>window.addEventListener(x,()=>userMoved=true,{passive:true}));
+function goTo(n){userMoved=false;const f=()=>{if(userMoved)return;if(!n)window.scrollTo(0,0);else{const e=document.getElementById("s"+n);if(e)window.scrollTo(0,e.getBoundingClientRect().top+window.scrollY-8)}};[60,300,700,1300].forEach(d=>setTimeout(f,d))}
 function check(n){const S=opened[n];const v=norm(document.getElementById("a"+n).value),m=document.getElementById("m"+n);if(!v)return;
  if(S.final){if(hex(sha256(enc("smile:check:"+v)))===CHECK){st.solved[n]=1;st.code=v;save();flash("KLIK");ping(S);setTimeout(()=>{window.noAutoEnd=1;render(0);window.noAutoEnd=0;showEnd(true)},900)}else{m.className="msg bad";m.textContent="Kłódka ani drgnie."}return}
  const good=S.exact?S.keys.includes(v):S.keys.some(k=>v.includes(k));
- if(good){st.solved[n]=1;save();if(n===2)flash("ON WIE, ŻE CZYTASZ");setTimeout(()=>{render(n);play(n,"ok")},n===2?1000:300);return}
+ if(good){st.solved[n]=1;save();if(n===2)flash("ON WIE, ŻE CZYTASZ");setTimeout(()=>{render(0);const ob=document.querySelector("#s"+n+" .okbox");if(ob)ob.scrollIntoView({behavior:"smooth",block:"center"});play(n,"ok")},n===2?1000:300);return}
  m.className="msg bad";
  if(S.wrong){for(const k in S.wrong){if(v.includes(k)){m.textContent="Jesteś pewna?";document.getElementById("f"+n).textContent=S.wrong[k];return}}}
  m.textContent=["To nie to. Coś skrzypi za Twoimi plecami.","Nie. Spróbuj jeszcze raz.","Hanna kręci głową."][Math.floor(Math.random()*3)]}
@@ -167,7 +170,8 @@ for(const s of st.seals)addSeal(s,false);
 const hm=location.hash.match(/k=([A-Za-z0-9-]+)/);
 if(hm){addSeal(hm[1],true);history.replaceState(null,"",location.pathname)}
 render(0);
-if(hm){const S=openStage(hm[1]);if(S){if(S.n===1)setTimeout(()=>window.scrollTo({top:0,behavior:"smooth"}),300);else setTimeout(()=>document.getElementById("s"+S.n).scrollIntoView({behavior:"smooth"}),300)}}
+window.addEventListener("hashchange",()=>{const m=location.hash.match(/k=([A-Za-z0-9-]+)/);if(m){addSeal(m[1],true);history.replaceState(null,"",location.pathname)}});
+if(hm){const S=openStage(hm[1]);if(S)goTo(S.n===1?0:S.n)}
 </script>
 </body>
 </html>
